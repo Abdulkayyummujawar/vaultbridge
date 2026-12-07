@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VaultBridge — Dev Console</title>
+<style>
+  :root { --bg:#0f1220; --card:#171a2b; --line:#2a2f45; --fg:#e6e8f0; --muted:#9aa0b5; --accent:#5b8cff; --ok:#3ecf8e; --err:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:16px 22px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; }
+  header h1 { font-size:16px; margin:0; }
+  header .badge { color:var(--muted); font-size:12px; }
+  main { max-width:960px; margin:0 auto; padding:22px; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tabs button { background:var(--card); color:var(--muted); border:1px solid var(--line); padding:8px 14px; border-radius:8px; cursor:pointer; }
+  .tabs button.active { color:var(--fg); border-color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  h2 { margin:0 0 12px; font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  input, select { width:100%; padding:9px 11px; background:#0e1020; border:1px solid var(--line); border-radius:8px; color:var(--fg); }
+  input[type=file] { padding:7px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  .row > * { flex:1; }
+  button.action { background:var(--accent); color:#fff; border:0; padding:9px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
+  button.ghost { background:transparent; color:var(--fg); border:1px solid var(--line); padding:7px 12px; border-radius:8px; cursor:pointer; }
+  button.mini { font-size:12px; padding:4px 9px; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
+  th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { color:var(--muted); font-weight:500; }
+  .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:99px; background:#0e1020; border:1px solid var(--line); }
+  .pill.ready { color:var(--ok); border-color:#215c42; }
+  .pill.failed { color:var(--err); border-color:#5c2121; }
+  .muted { color:var(--muted); }
+  #toast { position:fixed; bottom:20px; right:20px; display:flex; flex-direction:column; gap:8px; z-index:50; }
+  .toast { background:#1d2136; border:1px solid var(--line); padding:10px 14px; border-radius:8px; min-width:220px; }
+  .toast.err { border-color:var(--err); } .toast.ok { border-color:var(--ok); }
+  progress { width:100%; height:8px; }
+  .hidden { display:none !important; }
+  code { background:#0e1020; padding:2px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VaultBridge</h1>
+  <span class="badge" id="whoami">not signed in</span>
+  <span style="flex:1"></span>
+  <button class="ghost mini" id="logoutBtn">Sign out</button>
+</header>
+<main>
+  <div class="tabs">
+    <button data-tab="auth" class="active">Auth</button>
+    <button data-tab="files">Files</button>
+    <button data-tab="public">Public share</button>
+  </div>
+
+  <!-- AUTH -->
+  <section id="tab-auth">
+    <div class="card">
+      <h2>Register</h2>
+      <div class="row">
+        <div><label>Email</label><input id="regEmail" type="email" placeholder="you@example.com" /></div>
+        <div><label>Password</label><input id="regPass" type="password" placeholder="min 8 chars" /></div>
+      </div>
+      <p class="muted" style="margin:10px 0 0;font-size:12px">A dummy client generates random key material (the server never inspects it).</p>
+      <button class="action" id="regBtn" style="margin-top:12px">Create account</button>
+    </div>
+    <div class="card">
+      <h2>Login</h2>
+      <div class="row">
+        <div><label>Email</label><input id="logEmail" type="email" placeholder="you@example.com" /></div>
+        <div><label>Password</label><input id="logPass" type="password" /></div>
+      </div>
+      <button class="action" id="logBtn" style="margin-top:12px">Sign in</button>
+    </div>
+  </section>
+
+  <!-- FILES -->
+  <section id="tab-files" class="hidden">
+    <div class="card">
+      <h2>Upload a file</h2>
+      <input type="file" id="fileInput" />
+      <progress id="upProgress" value="0" max="100" class="hidden" style="margin-top:10px"></progress>
+      <button class="action" id="upBtn" style="margin-top:12px">Upload</button>
+    </div>
+    <div class="card">
+      <h2 style="display:flex;align-items:center;gap:10px">Your files
+        <label class="muted" style="font-size:12px;margin:0;display:flex;gap:6px;align-items:center;text-transform:none">
+          <input type="checkbox" id="trashToggle" style="width:auto" /> show trash
+        </label>
+        <span style="flex:1"></span>
+        <button class="ghost mini" id="refreshBtn">Refresh</button>
+      </h2>
+      <table>
+        <thead><tr><th>ID</th><th>Size</th><th>Status</th><th>Created</th><th></th></tr></thead>
+        <tbody id="filesBody"><tr><td colspan="5" class="muted">Sign in to see your files.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PUBLIC -->
+  <section id="tab-public" class="hidden">
+    <div class="card">
+      <h2>Open a share link</h2>
+      <div class="row">
+        <div><label>Token</label><input id="pubToken" placeholder="share token" /></div>
+        <div><label>Password (if any)</label><input id="pubPass" type="password" /></div>
+      </div>
+      <button class="action" id="pubLoadBtn" style="margin-top:12px">Load</button>
+      <div id="pubInfo" style="margin-top:12px"></div>
+      <button class="action hidden" id="pubDownloadBtn" style="margin-top:12px">Download</button>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const API = "/api/v1";
+const state = { access: localStorage.getItem("access") || null, refresh: localStorage.getItem("refresh") || null };
+
+/* ---------- helpers ---------- */
+function toast(msg, kind) {
+  const el = document.createElement("div");
+  el.className = "toast " + (kind || "");
+  el.textContent = msg;
+  document.getElementById("toast").appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+function b64(bytes) { let s = ""; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s); }
+function rand(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return b64(a); }
+function uuid() { return crypto.randomUUID ? crypto.randomUUID() : "f" + Date.now() + Math.random().toString(16).slice(2); }
+function fmtSize(n) { if (n < 1024) return n + " B"; if (n < 1048576) return (n/1024).toFixed(1) + " KB"; return (n/1048576).toFixed(2) + " MB"; }
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (state.access && !opts.noAuth) headers["Authorization"] = "Bearer " + state.access;
+  const res = await fetch(API + path, Object.assign({}, opts, { headers }));
+  if (res.status === 204) return null;
+  const ct = res.headers.get("content-type") || "";
+  const body = ct.includes("application/json") ? await res.json() : await res.blob();
+  if (!res.ok) {
+    const msg = body && body.error ? body.error.message : ("HTTP " + res.status);
+    throw new Error(msg);
+  }
+  return body;
+}
+
+function setSession(pair) {
+  state.access = pair.access_token; state.refresh = pair.refresh_token;
+  localStorage.setItem("access", state.access); localStorage.setItem("refresh", state.refresh);
+  loadMe();
+}
+function clearSession() {
+  state.access = state.refresh = null;
+  localStorage.removeItem("access"); localStorage.removeItem("refresh");
+  document.getElementById("whoami").textContent = "not signed in";
+  document.getElementById("filesBody").innerHTML = '<tr><td colspan="5" class="muted">Sign in to see your files.</td></tr>';
+}
+
+/* ---------- auth ---------- */
+async function loadMe() {
+  try {
+    const me = await api("/auth/me");
+    document.getElementById("whoami").textContent = me.email;
+  } catch { clearSession(); }
+}
+document.getElementById("regBtn").onclick = async () => {
+  try {
+    const pair = await api("/auth/register", {
+      method: "POST", noAuth: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("regEmail").value.trim(),
+        password: document.getElementById("regPass").value,
+        kdf_salt: rand(16), wrapped_master_key: rand(32), wrapped_master_key_nonce: rand(12),
+      }),
+    });
+    setSession(pair); toast("Account created", "ok");
+  } catch (e) { toast(e.message, "err"); }
+};
+document.getElementById("logBtn").onclick = async () => {
+  try {
+    const pair = await api("/auth/login", {
+      method: "POST", noAuth: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("logEmail").value.trim(),
+        password: document.getElementById("logPass").value,
+      }),
+    });
+    setSession(pair); toast("Signed in", "ok");
+  } catch (e) { toast(e.message, "err"); }
+};
+document.getElementById("logoutBtn").onclick = async () => {
+  try { if (state.refresh) await api("/auth/logout", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ refresh_token: state.refresh }) }); } catch {}
+  clearSession(); toast("Signed out");
+};
+
+/* ---------- files ---------- */
+async function loadFiles() {
+  const trash = document.getElementById("trashToggle").checked;
+  try {
+    const data = await api("/files?trash=" + trash);
+    const body = document.getElementById("filesBody");
+    if (!data.items.length) { body.innerHTML = '<tr><td colspan="5" class="muted">No files.</td></tr>'; return; }
+    body.innerHTML = "";
+    for (const f of data.items) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><code>${f.id.slice(0,8)}…</code></td><td>${fmtSize(f.size)}</td>
+        <td><span class="pill ${f.status}">${f.status}</span></td>
+        <td class="muted">${new Date(f.created_at).toLocaleString()}</td><td></td>`;
+      const td = tr.lastElementChild;
+      if (!trash && f.status === "ready") {
+        td.append(btn("Download", () => downloadFile(f.id)), btn("Share", () => makeShare(f.id)));
+      }
+      if (trash) td.append(btn("Restore", async () => { await api(`/files/${f.id}/restore`, {method:"POST"}); toast("Restored","ok"); loadFiles(); }));
+      else td.append(btn("Delete", async () => { await api(`/files/${f.id}`, {method:"DELETE"}); toast("Moved to trash"); loadFiles(); }));
+      body.appendChild(tr);
+    }
+  } catch (e) { toast(e.message, "err"); }
+}
+function btn(label, fn) {
+  const b = document.createElement("button"); b.className = "ghost mini"; b.textContent = label;
+  b.style.marginRight = "6px"; b.onclick = fn; return b;
+}
+document.getElementById("refreshBtn").onclick = loadFiles;
+document.getElementById("trashToggle").onchange = loadFiles;
+
+async function downloadFile(id) {
+  try {
+    const blob = await api(`/files/${id}/download`);
+    triggerDownload(blob, "file-" + id.slice(0,8) + ".bin");
+  } catch (e) { toast(e.message, "err"); }
+}
+function triggerDownload(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function makeShare(fileId) {
+  try {
+    const s = await api("/shares", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ file_id: fileId, wrapped_key: rand(32), wrapped_key_nonce: rand(12) }),
+    });
+    const link = location.origin + s.url_path;
+    await navigator.clipboard?.writeText(link).catch(() => {});
+    toast("Share link copied: " + link, "ok");
+  } catch (e) { toast(e.message, "err"); }
+}
+
+/* ---------- upload ---------- */
+document.getElementById("upBtn").onclick = async () => {
+  const file = document.getElementById("fileInput").files[0];
+  if (!file) { toast("Pick a file first", "err"); return; }
+  if (!state.access) { toast("Sign in first", "err"); return; }
+
+  const CHUNK = 1024 * 1024;
+  const size = file.size;
+  const chunkSize = size === 0 ? 1 : Math.min(size, CHUNK);
+  const chunkCount = Math.max(1, Math.ceil(size / chunkSize));
+  const fileId = uuid();
+  const prog = document.getElementById("upProgress");
+  prog.classList.remove("hidden"); prog.value = 0;
+
+  try {
+    await api("/uploads/init", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: fileId, size, chunk_count: chunkCount, chunk_size: chunkSize,
+        wrapped_file_key: rand(32), wrapped_file_key_nonce: rand(12),
+      }),
+    });
+
+    for (let i = 0; i < chunkCount; i++) {
+      const start = i * chunkSize;
+      const end = Math.min(start + chunkSize, size);
+      const buf = await file.slice(start, end).arrayBuffer();
+      await api(`/uploads/${fileId}/chunks/${i}`, {
+        method: "PUT", headers: { "Content-Type": "application/octet-stream" }, body: buf,
+      });
+      prog.value = Math.round(((i + 1) / chunkCount) * 100);
+    }
+
+    const done = await api(`/uploads/${fileId}/complete`, { method: "POST" });
+    toast("Upload complete (" + done.status + ")", "ok");
+    loadFiles();
+  } catch (e) { toast("Upload failed: " + e.message, "err"); }
+  finally { setTimeout(() => prog.classList.add("hidden"), 600); }
+};
+
+/* ---------- public share ---------- */
+let pubFile = null;
+async function loadPublic() {
+  const token = document.getElementById("pubToken").value.trim();
+  if (!token) { toast("Enter a token", "err"); return; }
+  try {
+    const info = await api(`/shares/public/${token}`, { noAuth: true });
+    document.getElementById("pubInfo").innerHTML =
+      `<p>File <code>${info.file_id.slice(0,8)}…</code> · ${fmtSize(info.size)} · ` +
+      `locked: ${info.is_locked} · downloads: ${info.download_count}${info.max_downloads ? "/"+info.max_downloads : ""}</p>`;
+    pubFile = { token, info };
+    document.getElementById("pubDownloadBtn").classList.toggle("hidden", info.is_locked && !document.getElementById("pubPass").value);
+  } catch (e) { toast(e.message, "err"); }
+}
+document.getElementById("pubLoadBtn").onclick = loadPublic;
+document.getElementById("pubDownloadBtn").onclick = async () => {
+  if (!pubFile) return;
+  try {
+    const pass = document.getElementById("pubPass").value || null;
+    await api(`/shares/public/${pubFile.token}/unlock`, {
+      method: "POST", noAuth: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: pass }),
+    });
+    const blob = await api(`/shares/public/${pubFile.token}/download`, { noAuth: true });
+    triggerDownload(blob, "shared-" + pubFile.info.file_id.slice(0,8) + ".bin");
+  } catch (e) { toast(e.message, "err"); }
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
+  ["auth","files","public"].forEach(t => document.getElementById("tab-"+t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "files") loadFiles();
+});
+
+/* ---------- init ---------- */
+if (state.access) loadMe();
+</script>
+</body>
+</html>

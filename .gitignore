@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Local state
+.env
+*.db
+.local_storage/
+.staging/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Unrelated local/AV artifacts (not part of the project)
+NPAVSCN.DAT
+NPKey.txt
+*.vir
+Untitled1.*
+logUploaderSettings*.ini
