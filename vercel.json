@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "fastapi",
+      "entrypoint": "app.main:app"
+    },
+    "vaultbridge-auth-ui": {
+      "root": "VaultBridge-auth-ui",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "app" } },
+    { "source": "/health", "destination": { "service": "app" } },
+    { "source": "/ready", "destination": { "service": "app" } },
+    { "source": "/docs", "destination": { "service": "app" } },
+    { "source": "/redoc", "destination": { "service": "app" } },
+    { "source": "/openapi.json", "destination": { "service": "app" } },
+    { "source": "/static/(.*)", "destination": { "service": "app" } },
+    { "source": "/app", "destination": { "service": "app" } },
+    { "source": "/(.*)", "destination": { "service": "vaultbridge-auth-ui" } }
+  ]
+}
