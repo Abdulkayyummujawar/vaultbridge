@@ -1,114 +1,330 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>VaultBridge — Dev Console</title>
+<title>VaultBridge — Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  :root { --bg:#0f1220; --card:#171a2b; --line:#2a2f45; --fg:#e6e8f0; --muted:#9aa0b5; --accent:#5b8cff; --ok:#3ecf8e; --err:#ff6b6b; }
+  :root {
+    --alabaster:#f8f7f4; --porcelain:#fdfcf9;
+    --emerald-950:#022c22; --emerald-900:#064e3b; --emerald-800:#065f46; --emerald-700:#047857;
+    --gold-light:#f6e6b4; --gold-mid:#d4af37; --gold-deep:#a87f24;
+    --ink:#0f2922; --ink-muted:#526861; --error-crimson:#b91c1c;
+    --ease-spring:cubic-bezier(0.77,0,0.175,1);
+    --font-display:'Playfair Display',Georgia,serif;
+    --font-sans:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
-  header { padding:16px 22px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; }
-  header h1 { font-size:16px; margin:0; }
-  header .badge { color:var(--muted); font-size:12px; }
-  main { max-width:960px; margin:0 auto; padding:22px; }
-  .tabs { display:flex; gap:8px; margin-bottom:16px; }
-  .tabs button { background:var(--card); color:var(--muted); border:1px solid var(--line); padding:8px 14px; border-radius:8px; cursor:pointer; }
-  .tabs button.active { color:var(--fg); border-color:var(--accent); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
-  h2 { margin:0 0 12px; font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
-  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
-  input, select { width:100%; padding:9px 11px; background:#0e1020; border:1px solid var(--line); border-radius:8px; color:var(--fg); }
-  input[type=file] { padding:7px; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; }
-  .row > * { flex:1; }
-  button.action { background:var(--accent); color:#fff; border:0; padding:9px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
-  button.ghost { background:transparent; color:var(--fg); border:1px solid var(--line); padding:7px 12px; border-radius:8px; cursor:pointer; }
-  button.mini { font-size:12px; padding:4px 9px; }
-  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
-  th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
-  th { color:var(--muted); font-weight:500; }
-  .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:99px; background:#0e1020; border:1px solid var(--line); }
-  .pill.ready { color:var(--ok); border-color:#215c42; }
-  .pill.failed { color:var(--err); border-color:#5c2121; }
-  .muted { color:var(--muted); }
-  #toast { position:fixed; bottom:20px; right:20px; display:flex; flex-direction:column; gap:8px; z-index:50; }
-  .toast { background:#1d2136; border:1px solid var(--line); padding:10px 14px; border-radius:8px; min-width:220px; }
-  .toast.err { border-color:var(--err); } .toast.ok { border-color:var(--ok); }
-  progress { width:100%; height:8px; }
+  html,body { margin:0; padding:0; min-height:100%; }
+  body {
+    font-family:var(--font-sans); color:var(--ink); background-color:var(--alabaster);
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  .spacer { flex:1; }
   .hidden { display:none !important; }
-  code { background:#0e1020; padding:2px 6px; border-radius:6px; }
+  .muted { color:var(--ink-muted); }
+
+  /* ---------- ambient drifting glow ---------- */
+  .ambient { position:fixed; inset:0; z-index:-1; overflow:hidden; }
+  .ambient::before, .ambient::after {
+    content:''; position:absolute; width:62vw; height:62vw; border-radius:50%;
+    filter:blur(70px); opacity:.55;
+  }
+  .ambient::before {
+    top:-24vw; left:-12vw;
+    background:radial-gradient(circle, rgba(212,175,55,.24), transparent 62%);
+    animation:drift1 20s ease-in-out infinite alternate;
+  }
+  .ambient::after {
+    bottom:-26vw; right:-14vw;
+    background:radial-gradient(circle, rgba(6,78,59,.22), transparent 62%);
+    animation:drift2 24s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { to { transform:translate3d(7vw,5vw,0) scale(1.14); } }
+  @keyframes drift2 { to { transform:translate3d(-6vw,-5vw,0) scale(1.12); } }
+
+  /* ---------- load curtain reveal ---------- */
+  .reveal { position:fixed; inset:0; z-index:120; pointer-events:none; overflow:hidden; }
+  .reveal span { position:absolute; top:-32%; left:-14%; width:138%; height:184%; transform-origin:bottom left; }
+  .reveal .edge {
+    background:linear-gradient(135deg, rgba(246,230,180,.95), rgba(212,175,55,.55) 60%, rgba(168,127,36,.35));
+    animation:curtainAway 1.05s var(--ease-spring) .24s forwards;
+  }
+  .reveal .curtain {
+    background:linear-gradient(135deg,var(--emerald-950) 0%,var(--emerald-900) 56%,var(--emerald-800) 100%);
+    box-shadow:0 0 70px rgba(2,44,34,.65);
+    animation:curtainAway 1.05s var(--ease-spring) .16s forwards;
+  }
+  @keyframes curtainAway {
+    from { transform:translateY(0) skewY(0deg); }
+    to   { transform:translateY(-142%) skewY(-7deg); }
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:14px;
+    padding:13px 24px;
+    background:linear-gradient(135deg, rgba(2,44,34,.97), rgba(6,78,59,.97));
+    border-bottom:1.5px solid var(--gold-mid);
+    box-shadow:0 12px 30px -18px rgba(2,44,34,.85);
+    backdrop-filter:blur(8px);
+    animation:dropIn .6s var(--ease-spring) .12s both;
+  }
+  @keyframes dropIn { from { opacity:0; transform:translateY(-16px); filter:blur(6px); } to { opacity:1; transform:none; filter:blur(0); } }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand-mark { width:26px; height:26px; flex-shrink:0; }
+  .brand-name {
+    font-family:var(--font-display); font-size:20px; font-weight:700; letter-spacing:.01em;
+    background:linear-gradient(135deg,#fbf0ce,#e1bd5c 40%,#f7e6b2 60%,#d4af37);
+    background-size:220% 220%;
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    animation:sheenText 5.5s ease-in-out infinite;
+  }
+  @keyframes sheenText { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+  .gold-badge {
+    padding:4px 11px; border-radius:999px;
+    border:1px solid rgba(246,230,180,.38); background:rgba(246,230,180,.08);
+    font-size:10.5px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--gold-light);
+  }
+  .who {
+    display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px;
+    border:1px solid rgba(246,230,180,.28); background:rgba(246,230,180,.08);
+    color:rgba(248,247,244,.92); font-size:12.5px; font-weight:500; max-width:240px;
+  }
+  .who #whoami { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .who .dot { width:7px; height:7px; border-radius:50%; background:#7dd3a8; box-shadow:0 0 8px rgba(125,211,168,.9); flex-shrink:0; animation:dotPulse 2.2s ease-in-out infinite; }
+  @keyframes dotPulse { 0%,100% { box-shadow:0 0 8px rgba(125,211,168,.85); } 50% { box-shadow:0 0 15px rgba(125,211,168,1); } }
+
+  /* ---------- buttons ---------- */
+  button { font-family:inherit; }
+  .action {
+    position:relative; overflow:hidden; border:1px solid rgba(212,175,55,.55); border-radius:12px;
+    background:linear-gradient(135deg,var(--emerald-950),var(--emerald-900) 58%,var(--emerald-800));
+    color:var(--gold-light); font-size:13.5px; font-weight:600; letter-spacing:.05em;
+    padding:11px 20px; cursor:pointer;
+    box-shadow:0 10px 24px -10px rgba(2,44,34,.55);
+    transition:transform .25s var(--ease-spring), box-shadow .25s ease, border-color .25s ease;
+  }
+  .action::before {
+    content:''; position:absolute; inset:0;
+    background:linear-gradient(120deg,transparent 20%, rgba(246,230,180,.30) 50%, transparent 80%);
+    transform:translateX(-100%); transition:transform .65s ease;
+  }
+  .action:hover { transform:translateY(-2px); border-color:var(--gold-light); box-shadow:0 16px 30px -10px rgba(2,44,34,.65), 0 0 20px rgba(212,175,55,.32); }
+  .action:hover::before { transform:translateX(100%); }
+  .action:active { transform:translateY(0) scale(.985); }
+  .ghost {
+    background:transparent; border:1px solid rgba(6,78,59,.24); color:var(--emerald-800);
+    padding:8px 14px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer;
+    transition:border-color .25s ease, color .25s ease, background-color .25s ease, transform .2s var(--ease-spring), box-shadow .25s ease;
+  }
+  .ghost:hover { border-color:var(--gold-mid); color:var(--gold-deep); background:rgba(212,175,55,.08); transform:translateY(-1px); box-shadow:0 8px 18px -10px rgba(168,127,36,.6); }
+  .ghost:active { transform:translateY(0); }
+  .topbar .ghost { border-color:rgba(246,230,180,.45); color:var(--gold-light); }
+  .topbar .ghost:hover { border-color:var(--gold-light); color:#fff; background:rgba(246,230,180,.14); }
+  .mini { padding:6px 11px; font-size:12px; }
+  .action:focus-visible, .ghost:focus-visible, .tabs button:focus-visible, input:focus-visible { outline:2px solid var(--gold-mid); outline-offset:2px; }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width:980px; margin:0 auto; padding:26px 20px 64px; }
+
+  .tabs {
+    display:inline-flex; gap:4px; padding:4px; margin-bottom:20px; border-radius:999px;
+    background:rgba(2,44,34,.06); border:1px solid rgba(6,78,59,.12);
+    animation:dropIn .6s var(--ease-spring) .22s both;
+  }
+  .tabs button {
+    border:0; background:transparent; padding:9px 20px; border-radius:999px;
+    font-size:13px; font-weight:600; color:var(--ink-muted); cursor:pointer;
+    transition:color .2s ease, background-color .25s ease, box-shadow .25s ease, transform .2s var(--ease-spring);
+  }
+  .tabs button:hover:not(.active) { color:var(--emerald-800); }
+  .tabs button.active { background:linear-gradient(135deg,#fbf0ce,#e1bd5c); color:var(--emerald-950); box-shadow:0 4px 12px -4px rgba(168,127,36,.7); }
+  .tabs button:active { transform:scale(.97); }
+
+  .card {
+    position:relative; margin-bottom:18px; padding:22px;
+    border:1.5px solid transparent; border-radius:20px;
+    background:
+      linear-gradient(var(--porcelain),var(--porcelain)) padding-box,
+      linear-gradient(135deg, rgba(246,230,180,.9), rgba(168,127,36,.45) 40%, rgba(6,78,59,.22) 70%, rgba(246,230,180,.8)) border-box;
+    box-shadow:0 20px 46px -28px rgba(2,44,34,.45);
+    transition:transform .32s var(--ease-spring), box-shadow .32s ease;
+  }
+  .card:hover { transform:translateY(-3px); box-shadow:0 30px 58px -30px rgba(2,44,34,.5), 0 0 0 1px rgba(212,175,55,.22); }
+
+  .rise { opacity:0; animation:riseIn .72s var(--ease-spring) forwards; animation-delay:calc(var(--i,0) * 95ms + 260ms); }
+  @keyframes riseIn { from { opacity:0; transform:translateY(18px); filter:blur(7px); } to { opacity:1; transform:none; filter:blur(0); } }
+
+  .tab-panel { animation:tabIn .5s var(--ease-spring) both; }
+  @keyframes tabIn { from { opacity:0; transform:translateY(12px); filter:blur(6px); } to { opacity:1; transform:none; filter:blur(0); } }
+
+  .card-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  h2 { margin:0; font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--emerald-950); letter-spacing:.01em; }
+
+  /* ---------- forms ---------- */
+  .row { display:flex; gap:14px; flex-wrap:wrap; }
+  .row > .field { flex:1; min-width:200px; }
+  .field label { display:block; font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-muted); margin-bottom:6px; }
+  input, select {
+    width:100%; padding:12px 14px; background:var(--porcelain);
+    border:1.5px solid rgba(6,78,59,.18); border-radius:12px; color:var(--ink);
+    font-family:inherit; font-size:14px; transition:border-color .25s ease, box-shadow .25s ease, transform .25s var(--ease-spring);
+  }
+  input:focus, select:focus { outline:none; border-color:var(--emerald-700); box-shadow:0 0 0 4px rgba(4,120,87,.12), 0 0 18px -6px rgba(212,175,55,.4); transform:translateY(-1px); }
+  input[type=file] {
+    padding:16px; border-style:dashed; border-width:1.5px; border-color:rgba(6,78,59,.28);
+    background:rgba(6,78,59,.03); color:var(--ink-muted); font-size:13px; cursor:pointer;
+    transition:border-color .25s ease, background-color .25s ease, box-shadow .25s ease;
+  }
+  input[type=file]:hover { border-color:var(--gold-mid); background:rgba(212,175,55,.06); box-shadow:0 0 20px -8px rgba(212,175,55,.5); }
+  input[type=file]::file-selector-button {
+    margin-right:14px; padding:9px 16px; border:0; border-radius:9px; cursor:pointer;
+    background:linear-gradient(135deg,var(--emerald-950),var(--emerald-800)); color:var(--gold-light);
+    font-family:inherit; font-size:12.5px; font-weight:600; letter-spacing:.04em;
+    transition:filter .2s ease;
+  }
+  input[type=file]::file-selector-button:hover { filter:brightness(1.15); }
+  .switch { display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:500; color:var(--ink-muted); cursor:pointer; user-select:none; }
+  .switch input { width:auto; accent-color:var(--emerald-700); }
+
+  /* ---------- table ---------- */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:11px 8px; border-bottom:1px solid rgba(6,78,59,.10); vertical-align:middle; }
+  th { color:var(--ink-muted); font-weight:600; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  tbody tr { transition:background-color .2s ease; animation:rowIn .45s var(--ease-spring) both; }
+  @keyframes rowIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  tbody tr:hover { background:rgba(6,78,59,.035); }
+  tbody tr:last-child td { border-bottom:0; }
+  .pill { display:inline-block; font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; background:rgba(6,78,59,.06); border:1px solid rgba(6,78,59,.16); color:var(--emerald-800); }
+  .pill.ready { color:var(--emerald-700); border-color:rgba(4,120,87,.35); background:rgba(4,120,87,.08); }
+  .pill.failed { color:var(--error-crimson); border-color:rgba(185,28,28,.3); background:rgba(185,28,28,.07); }
+  code { background:rgba(6,78,59,.07); padding:2px 7px; border-radius:6px; font-size:12.5px; color:var(--emerald-800); }
+  .pub-info { margin-top:14px; font-size:13px; color:var(--ink-muted); line-height:1.6; }
+
+  /* loading shimmer row */
+  .load-shimmer { position:relative; overflow:hidden; }
+  .load-shimmer::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(212,175,55,.16),transparent); transform:translateX(-100%); animation:swipe 1.3s ease-in-out infinite; }
+  @keyframes swipe { to { transform:translateX(100%); } }
+
+  /* ---------- progress ---------- */
+  progress { width:100%; height:9px; margin-top:14px; border:0; border-radius:999px; overflow:hidden; background:rgba(6,78,59,.12); appearance:none; -webkit-appearance:none; }
+  progress::-webkit-progress-bar { background:rgba(6,78,59,.12); }
+  progress::-webkit-progress-value { background:linear-gradient(90deg,var(--gold-deep),var(--gold-mid),var(--gold-light)); background-size:220% 100%; animation:stripe 1.3s linear infinite; }
+  progress::-moz-progress-bar { background:linear-gradient(90deg,var(--gold-deep),var(--gold-mid),var(--gold-light)); }
+  @keyframes stripe { to { background-position:220% 0; } }
+
+  /* ---------- toasts ---------- */
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); display:flex; flex-direction:column; gap:10px; align-items:center; z-index:50; }
+  .toast {
+    display:flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px;
+    background:linear-gradient(135deg,var(--emerald-950),var(--emerald-900));
+    border:1px solid rgba(212,175,55,.55); color:var(--alabaster);
+    font-size:13.5px; font-weight:500; max-width:calc(100vw - 32px);
+    box-shadow:0 16px 36px -12px rgba(2,44,34,.55);
+    animation:toastIn .38s var(--ease-spring) both;
+  }
+  .toast.out { animation:toastOut .3s ease forwards; }
+  .toast::before { content:''; width:8px; height:8px; border-radius:50%; background:var(--gold-light); box-shadow:0 0 10px var(--gold-mid); flex-shrink:0; }
+  .toast.err { border-color:rgba(185,28,28,.6); }
+  .toast.err::before { background:var(--error-crimson); box-shadow:none; }
+  @keyframes toastIn { from { opacity:0; transform:translateY(18px) scale(.96); } to { opacity:1; transform:none; } }
+  @keyframes toastOut { to { opacity:0; transform:translateY(14px) scale(.96); } }
+
+  @media (max-width:720px) {
+    .topbar { padding:12px 16px; gap:10px; }
+    .brand-name { font-size:18px; }
+    .gold-badge { display:none; }
+    .who { max-width:130px; }
+    .wrap { padding:20px 14px 56px; }
+    .card { padding:18px 16px; border-radius:18px; }
+    .tabs { display:flex; width:100%; }
+    .tabs button { flex:1; padding:9px 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ambient::before, .ambient::after, .reveal span, .topbar, .tabs, .rise, .tab-panel, .toast,
+    .action, .action::before, .brand-name, .who .dot, tbody tr, .load-shimmer::after {
+      animation:none !important; transition-duration:.01ms !important;
+    }
+    .reveal { display:none !important; }
+    .rise, tbody tr { opacity:1; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>VaultBridge</h1>
-  <span class="badge" id="whoami">not signed in</span>
-  <span style="flex:1"></span>
+<div class="ambient" aria-hidden="true"></div>
+<div class="reveal" id="reveal" aria-hidden="true">
+  <span class="edge"></span>
+  <span class="curtain"></span>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="goldmark" x1="0" y1="0" x2="24" y2="24">
+          <stop stop-color="#fbf0ce" /><stop offset="1" stop-color="#d4af37" />
+        </linearGradient>
+      </defs>
+      <path d="M12 2.4l7 3v5.3c0 4.3-2.9 8.2-7 9.9-4.1-1.7-7-5.6-7-9.9V5.4l7-3z" fill="rgba(246,230,180,.08)" stroke="url(#goldmark)" stroke-width="1.6" />
+      <circle cx="12" cy="10.4" r="2" stroke="url(#goldmark)" stroke-width="1.6" />
+      <path d="M12 12.4v3.2" stroke="url(#goldmark)" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+    <span class="brand-name">VaultBridge</span>
+    <span class="gold-badge">Vault</span>
+  </div>
+  <span class="spacer"></span>
+  <span class="who"><span class="dot"></span><span id="whoami">Signing in…</span></span>
   <button class="ghost mini" id="logoutBtn">Sign out</button>
 </header>
-<main>
-  <div class="tabs">
-    <button data-tab="auth" class="active">Auth</button>
-    <button data-tab="files">Files</button>
+
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button data-tab="files" class="active">Files</button>
     <button data-tab="public">Public share</button>
   </div>
 
-  <!-- AUTH -->
-  <section id="tab-auth">
-    <div class="card">
-      <h2>Register</h2>
-      <div class="row">
-        <div><label>Email</label><input id="regEmail" type="email" placeholder="you@example.com" /></div>
-        <div><label>Password</label><input id="regPass" type="password" placeholder="min 8 chars" /></div>
-      </div>
-      <p class="muted" style="margin:10px 0 0;font-size:12px">A dummy client generates random key material (the server never inspects it).</p>
-      <button class="action" id="regBtn" style="margin-top:12px">Create account</button>
-    </div>
-    <div class="card">
-      <h2>Login</h2>
-      <div class="row">
-        <div><label>Email</label><input id="logEmail" type="email" placeholder="you@example.com" /></div>
-        <div><label>Password</label><input id="logPass" type="password" /></div>
-      </div>
-      <button class="action" id="logBtn" style="margin-top:12px">Sign in</button>
-    </div>
-  </section>
-
   <!-- FILES -->
-  <section id="tab-files" class="hidden">
-    <div class="card">
-      <h2>Upload a file</h2>
+  <section id="tab-files" class="tab-panel">
+    <div class="card rise" style="--i:0">
+      <div class="card-head"><h2>Upload a file</h2></div>
       <input type="file" id="fileInput" />
-      <progress id="upProgress" value="0" max="100" class="hidden" style="margin-top:10px"></progress>
-      <button class="action" id="upBtn" style="margin-top:12px">Upload</button>
+      <progress id="upProgress" value="0" max="100" class="hidden"></progress>
+      <div style="margin-top:14px"><button class="action" id="upBtn">Upload</button></div>
     </div>
-    <div class="card">
-      <h2 style="display:flex;align-items:center;gap:10px">Your files
-        <label class="muted" style="font-size:12px;margin:0;display:flex;gap:6px;align-items:center;text-transform:none">
-          <input type="checkbox" id="trashToggle" style="width:auto" /> show trash
-        </label>
-        <span style="flex:1"></span>
+
+    <div class="card rise" style="--i:1">
+      <div class="card-head">
+        <h2>Your files</h2>
+        <label class="switch"><input type="checkbox" id="trashToggle" /> show trash</label>
+        <span class="spacer"></span>
         <button class="ghost mini" id="refreshBtn">Refresh</button>
-      </h2>
-      <table>
-        <thead><tr><th>ID</th><th>Size</th><th>Status</th><th>Created</th><th></th></tr></thead>
-        <tbody id="filesBody"><tr><td colspan="5" class="muted">Sign in to see your files.</td></tr></tbody>
-      </table>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Size</th><th>Status</th><th>Created</th><th></th></tr></thead>
+          <tbody id="filesBody"><tr class="load-shimmer"><td colspan="5" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
   <!-- PUBLIC -->
   <section id="tab-public" class="hidden">
-    <div class="card">
-      <h2>Open a share link</h2>
+    <div class="card rise">
+      <div class="card-head"><h2>Open a share link</h2></div>
       <div class="row">
-        <div><label>Token</label><input id="pubToken" placeholder="share token" /></div>
-        <div><label>Password (if any)</label><input id="pubPass" type="password" /></div>
+        <div class="field"><label>Token</label><input id="pubToken" placeholder="share token" /></div>
+        <div class="field"><label>Password (if any)</label><input id="pubPass" type="password" /></div>
       </div>
-      <button class="action" id="pubLoadBtn" style="margin-top:12px">Load</button>
-      <div id="pubInfo" style="margin-top:12px"></div>
-      <button class="action hidden" id="pubDownloadBtn" style="margin-top:12px">Download</button>
+      <div style="margin-top:14px"><button class="action" id="pubLoadBtn">Load</button></div>
+      <div id="pubInfo" class="pub-info"></div>
+      <div style="margin-top:14px"><button class="action hidden" id="pubDownloadBtn">Download</button></div>
     </div>
   </section>
 </main>
@@ -124,7 +340,7 @@ function toast(msg, kind) {
   el.className = "toast " + (kind || "");
   el.textContent = msg;
   document.getElementById("toast").appendChild(el);
-  setTimeout(() => el.remove(), 3500);
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, 3200);
 }
 function b64(bytes) { let s = ""; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s); }
 function rand(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return b64(a); }
@@ -145,55 +361,27 @@ async function api(path, opts = {}) {
   return body;
 }
 
-function setSession(pair) {
-  state.access = pair.access_token; state.refresh = pair.refresh_token;
-  localStorage.setItem("access", state.access); localStorage.setItem("refresh", state.refresh);
-  loadMe();
-}
-function clearSession() {
+function endSession() {
   state.access = state.refresh = null;
   localStorage.removeItem("access"); localStorage.removeItem("refresh");
-  document.getElementById("whoami").textContent = "not signed in";
-  document.getElementById("filesBody").innerHTML = '<tr><td colspan="5" class="muted">Sign in to see your files.</td></tr>';
+  location.href = "/";
 }
 
-/* ---------- auth ---------- */
+/* ---------- session ---------- */
 async function loadMe() {
   try {
     const me = await api("/auth/me");
     document.getElementById("whoami").textContent = me.email;
-  } catch { clearSession(); }
+  } catch { endSession(); }
 }
-document.getElementById("regBtn").onclick = async () => {
-  try {
-    const pair = await api("/auth/register", {
-      method: "POST", noAuth: true,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: document.getElementById("regEmail").value.trim(),
-        password: document.getElementById("regPass").value,
-        kdf_salt: rand(16), wrapped_master_key: rand(32), wrapped_master_key_nonce: rand(12),
-      }),
-    });
-    setSession(pair); toast("Account created", "ok");
-  } catch (e) { toast(e.message, "err"); }
-};
-document.getElementById("logBtn").onclick = async () => {
-  try {
-    const pair = await api("/auth/login", {
-      method: "POST", noAuth: true,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: document.getElementById("logEmail").value.trim(),
-        password: document.getElementById("logPass").value,
-      }),
-    });
-    setSession(pair); toast("Signed in", "ok");
-  } catch (e) { toast(e.message, "err"); }
-};
 document.getElementById("logoutBtn").onclick = async () => {
-  try { if (state.refresh) await api("/auth/logout", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ refresh_token: state.refresh }) }); } catch {}
-  clearSession(); toast("Signed out");
+  try {
+    if (state.refresh) await api("/auth/logout", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: state.refresh }),
+    });
+  } catch {}
+  endSession();
 };
 
 /* ---------- files ---------- */
@@ -204,8 +392,10 @@ async function loadFiles() {
     const body = document.getElementById("filesBody");
     if (!data.items.length) { body.innerHTML = '<tr><td colspan="5" class="muted">No files.</td></tr>'; return; }
     body.innerHTML = "";
+    let n = 0;
     for (const f of data.items) {
       const tr = document.createElement("tr");
+      tr.style.animationDelay = (n++ * 40) + "ms";
       tr.innerHTML = `<td><code>${f.id.slice(0,8)}…</code></td><td>${fmtSize(f.size)}</td>
         <td><span class="pill ${f.status}">${f.status}</span></td>
         <td class="muted">${new Date(f.created_at).toLocaleString()}</td><td></td>`;
@@ -254,7 +444,7 @@ async function makeShare(fileId) {
 document.getElementById("upBtn").onclick = async () => {
   const file = document.getElementById("fileInput").files[0];
   if (!file) { toast("Pick a file first", "err"); return; }
-  if (!state.access) { toast("Sign in first", "err"); return; }
+  if (!state.access) { endSession(); return; }
 
   const CHUNK = 1024 * 1024;
   const size = file.size;
@@ -321,12 +511,21 @@ document.getElementById("pubDownloadBtn").onclick = async () => {
 /* ---------- tabs ---------- */
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
-  ["auth","files","public"].forEach(t => document.getElementById("tab-"+t).classList.toggle("hidden", t !== b.dataset.tab));
-  if (b.dataset.tab === "files") loadFiles();
+  ["files","public"].forEach(t => {
+    const el = document.getElementById("tab-" + t);
+    const on = t === b.dataset.tab;
+    el.classList.toggle("hidden", !on);
+    if (on) { el.classList.remove("tab-panel"); void el.offsetWidth; el.classList.add("tab-panel"); }
+  });
 });
 
 /* ---------- init ---------- */
-if (state.access) loadMe();
+if (state.access) {
+  loadMe(); loadFiles();
+  setTimeout(() => { const r = document.getElementById("reveal"); if (r) r.remove(); }, 1500);
+} else {
+  location.replace("/");
+}
 </script>
 </body>
 </html>

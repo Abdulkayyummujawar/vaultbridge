@@ -195,9 +195,18 @@ def create_app() -> FastAPI:
     if STATIC_DIR.is_dir():
         app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
+        spa_index = STATIC_DIR / "spa" / "index.html"
+        console_index = STATIC_DIR / "index.html"
+
         @app.get("/", include_in_schema=False)
         async def index() -> FileResponse:
-            return FileResponse(STATIC_DIR / "index.html")
+            # Serve the built React auth UI; fall back to the dev console.
+            return FileResponse(spa_index if spa_index.is_file() else console_index)
+
+        @app.get("/app", include_in_schema=False)
+        async def console() -> FileResponse:
+            # Post-authentication dashboard, themed to match the auth UI.
+            return FileResponse(console_index)
 
     return app
 

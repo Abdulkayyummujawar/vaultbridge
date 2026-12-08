@@ -1,0 +1,56 @@
+Code & Craft — Standard Component License (v1.0)
+
+Copyright (c) 2026 Code & Craft. All rights reserved.
+
+GRANT OF LICENSE & SEAT SCOPE
+Upon purchase or authorized download, Code & Craft grants you (one individual
+developer per single-seat purchase) a non-exclusive, non-transferable license
+to use, modify, and integrate Imperial Emerald — React Authentication UI
+source code into your projects under the terms below. Team or multi-developer
+usage requires one license seat per developer (or a dedicated team license).
+
+OWNERSHIP
+This is a license to use the software, not a transfer of ownership or
+copyright. Code & Craft retains all intellectual property rights, title, and
+copyright in and to Imperial Emerald source code and design assets.
+
+PERMITTED USES
+- Personal projects: Unlimited personal websites and applications.
+- Commercial projects: Unlimited commercial SaaS products, apps, and websites.
+- Client work: You may use and customize the component in unlimited end-user
+  websites or applications built for your clients, and deliver the finished
+  integrated project (including its codebase) to that client for that specific
+  project. However, neither you nor the client may extract, reuse, or
+  redistribute the component source in other unrelated projects or as a
+  standalone reusable UI component, library, or template without a separate
+  license.
+- Modifications: You may edit, style, and extend the source code for your
+  permitted projects.
+
+PROHIBITED USES
+- Redistribution or resale: You may NOT resell, redistribute, sublicense,
+  publish, or share this source code (modified or unmodified) in any public
+  repository, starter kit, UI component library, or template marketplace.
+- Standalone competing templates: You may NOT package or sell this component
+  (or a derivative of it) as a standalone UI component, auth template, or UI kit.
+  (Building your own commercial SaaS or client applications is fully allowed.)
+
+ATTRIBUTION
+- Attribution is appreciated but not required.
+
+UPDATES & SUPPORT
+- Updates: Bug fixes and minor improvements for the 1.x release series are
+  delivered as updated ZIP downloads through the platform where you purchased
+  the product. Major new versions or ongoing feature additions are not
+  guaranteed as part of a one-time v1.x purchase.
+- Support: Installation and bug-fix support is provided via email at
+  codeandcraft31@gmail.com. Custom feature development and backend integration
+  are not included.
+
+DISCLAIMER
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES, OR
+OTHER LIABILITY ARISING FROM THE SOFTWARE.
+
+(Note: This plain-language license is not formal legal advice; have final
+commercial terms reviewed by a qualified legal professional if required.)
